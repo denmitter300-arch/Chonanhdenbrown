@@ -24,7 +24,7 @@ main{width:min(100% - 40px,1040px);margin:auto;padding:38px 0 65px}.eyebrow{font
 </section>
 <section id="adminView" class="hidden">
 <p class="eyebrow">STUDIO CONTROL</p><h1 style="font-size:clamp(34px,6vw,48px);margin:0 0 22px">Không gian làm việc</h1>
-<div id="login" class="card login-card"><h2>Đăng nhập quản trị</h2><div class="field"><label>Email quản trị</label><input id="email" type="email" autocomplete="username" placeholder="Email"></div><div class="field"><label>Mật khẩu quản trị</label><input id="pass" type="password" autocomplete="current-password" placeholder="Mật khẩu"></div><button id="loginBtn" class="primary">Đăng nhập</button><div id="loginMsg" class="status"></div><p class="help-text">Album khách hàng không có mật khẩu. Mật khẩu này chỉ dùng để bảo vệ khu vực quản trị studio.</p></div>
+<div id="login" class="card login-card"><h2>Đăng nhập quản trị không cần mật khẩu</h2><div class="field"><label>Email quản trị</label><input id="email" type="email" autocomplete="email" value="denmitter300@gmail.com" placeholder="Email quản trị"></div><button id="loginBtn" class="primary">Gửi link đăng nhập qua email</button><div id="loginMsg" class="status"></div><p class="help-text">DENBROWN sẽ gửi một liên kết đăng nhập an toàn đến email quản trị. Mở email và nhấn liên kết để vào khu vực studio. Không cần nhập mật khẩu.</p></div>
 <div id="dash" class="hidden">
 <div class="section-head"><div><p class="eyebrow">WORKSPACE</p><h1>Quản lý album</h1></div><button id="logout" class="secondary">Đăng xuất</button></div>
 <div class="card">
@@ -66,7 +66,7 @@ function mode(admin){$('adminView').classList.toggle('hidden',!admin);$('publicV
 async function init(){db=supabase.createClient(URL,KEY);try{const {error}=await db.from('denbrown_albums').select('id').limit(1);if(error)throw error;$('conn').textContent='Đã kết nối'}catch(e){$('conn').textContent='Chưa kết nối DB';console.error(e)}const {data:{session}}=await db.auth.getSession();user=session?.user||null;authUI();db.auth.onAuthStateChange((_e,s)=>{user=s?.user||null;authUI()});if(slug)loadPublic(slug)}
 function authUI(){$('login').classList.toggle('hidden',!!user);$('dash').classList.toggle('hidden',!user);if(user)loadAlbums()}
 $('adminToggle').onclick=()=>mode($('adminView').classList.contains('hidden'));
-$('loginBtn').onclick=async()=>{const b=$('loginBtn');b.disabled=true;msg('loginMsg','Đang xác thực…');try{const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});if(error)throw error;msg('loginMsg','Đăng nhập thành công.')}catch(e){msg('loginMsg',e.message||'Không thể đăng nhập.')}finally{b.disabled=false}};
+$('loginBtn').onclick=async()=>{const b=$('loginBtn');const email=$('email').value.trim();if(!email)return msg('loginMsg','Vui lòng nhập email quản trị.');b.disabled=true;msg('loginMsg','Đang gửi link đăng nhập…');try{const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:false}});if(error)throw error;msg('loginMsg','Đã gửi link đăng nhập đến '+email+'. Hãy mở hộp thư đến hoặc thư rác và nhấn liên kết.')}catch(e){msg('loginMsg',e.message||'Không gửi được email đăng nhập.')}finally{b.disabled=false}};
 $('logout').onclick=()=>db.auth.signOut();
 function driveId(link){return (link.match(/(?:folders\/|id=)([A-Za-z0-9_-]+)/)||[])[1]||''}
 async function importDrive(link,albumId,statusId){
