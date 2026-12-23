@@ -221,9 +221,7 @@ main{padding-top:34px}
 }
 
 
-/* Customer-facing homepage: hide the admin login entry without changing album access or stored data */
-#adminToggle{display:none!important}
-#adminView #login{display:none!important}
+/* Admin login is available from the header menu; customer album links remain public. */
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 </head>
@@ -238,7 +236,7 @@ main{padding-top:34px}
 <section id="adminView" class="hidden">
 <nav class="breadcrumb"><span>Không gian làm việc</span><b>›</b><strong>Tạo album mới</strong></nav>
 <p class="eyebrow">● CHỌN ẢNH DỄ DÀNG HƠN</p><div class="hero"><h1>Mỗi khoảnh khắc.<br><span>Một lựa chọn yêu thích.</span></h1><p class="hero-copy">Tạo album riêng và chọn những bức ảnh bạn yêu thích. Gọn gàng, dễ sử dụng, ở bất cứ đâu.</p></div>
-<div id="login" class="card login-card"><h2>Đăng nhập quản trị không cần mật khẩu</h2><div class="field"><label>Email quản trị</label><input id="email" type="email" autocomplete="email" value="denmitter300@gmail.com" placeholder="Email quản trị"></div><button id="loginBtn" class="primary">Gửi link đăng nhập qua email</button><div id="loginMsg" class="status"></div><p class="help-text">DENBROWN sẽ gửi một liên kết đăng nhập an toàn đến email quản trị. Mở email và nhấn liên kết để vào khu vực studio. Không cần nhập mật khẩu.</p></div>
+<div id="login" class="card login-card"><h2>Đăng nhập quản trị</h2><div class="field"><label for="email">Email quản trị</label><input id="email" type="email" autocomplete="username" value="denmitter300@gmail.com" placeholder="Email quản trị"></div><div class="field"><label for="adminPassword">Mật khẩu</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu quản trị"></div><button id="loginBtn" class="primary">Đăng nhập</button><div id="loginMsg" class="status"></div><p class="help-text">Chỉ tài khoản quản trị được phép truy cập khu vực studio.</p></div>
 <div id="dash" class="hidden">
 <div class="section-head"><div><p class="eyebrow">WORKSPACE</p><h1>Quản lý album</h1></div><button id="logout" class="secondary">Đăng xuất</button></div>
 <div class="card">
@@ -281,7 +279,7 @@ async function init(){db=supabase.createClient(URL,KEY);try{const {error}=await 
 const ADMIN_EMAIL='denmitter300@gmail.com';
 function authUI(){const allowed=!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;$('login').classList.toggle('hidden',allowed);$('dash').classList.toggle('hidden',!allowed);if(allowed)loadAlbums();else if(user){db.auth.signOut();msg('loginMsg','Email này không được phép truy cập khu vực studio.');}}
 $('adminToggle').onclick=()=>mode($('adminView').classList.contains('hidden'));
-$('loginBtn').onclick=async()=>{const b=$('loginBtn');const email=$('email').value.trim().toLowerCase();if(email!==ADMIN_EMAIL)return msg('loginMsg','Chỉ email '+ADMIN_EMAIL+' được đăng nhập khu vực studio.');b.disabled=true;msg('loginMsg','Đang gửi link đăng nhập…');try{const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:false}});if(error)throw error;msg('loginMsg','Đã gửi link đăng nhập đến '+email+'. Hãy mở hộp thư đến hoặc thư rác và nhấn liên kết.')}catch(e){msg('loginMsg',e.message||'Không gửi được email đăng nhập.')}finally{b.disabled=false}};
+$('loginBtn').onclick=async()=>{const b=$('loginBtn');const email=$('email').value.trim().toLowerCase();const password=$('adminPassword').value;if(email!==ADMIN_EMAIL)return msg('loginMsg','Chỉ email '+ADMIN_EMAIL+' được đăng nhập khu vực studio.');if(!password)return msg('loginMsg','Vui lòng nhập mật khẩu.');b.disabled=true;msg('loginMsg','Đang xác thực…');try{const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;msg('loginMsg','Đăng nhập thành công.')}catch(e){msg('loginMsg','Đăng nhập thất bại. Kiểm tra email và mật khẩu.')}finally{b.disabled=false}};
 $('logout').onclick=()=>db.auth.signOut();
 function driveId(link){return (link.match(/(?:folders\/|id=)([A-Za-z0-9_-]+)/)||[])[1]||''}
 async function importDrive(link,albumId,statusId){
